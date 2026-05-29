@@ -2,6 +2,8 @@ package boltrouter
 
 import (
 	"fmt"
+	"net/http"
+	"net/url"
 	"os"
 	"strings"
 )
@@ -33,4 +35,11 @@ func urlFromPath(path string) string {
 		protocol = "https"
 	}
 	return fmt.Sprintf("%s://%s%s", protocol, host, path)
+}
+func CurrentPath(r *http.Request) string {
+	u, err := url.Parse(r.Header.Get("HX-Current-URL"))
+	if err == nil {
+		return u.Path
+	}
+	return r.URL.Path
 }

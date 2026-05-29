@@ -22,7 +22,7 @@ type ResponseType interface {
 	Header(key, value string) *ResponseStruct
 	Warning(msg string) *ResponseStruct
 	Info(msg string) *ResponseStruct
-	Redirect(msg string) *ResponseStruct
+	Redirect(url string, req *http.Request) *ResponseStruct
 	PushUrl(url string) *ResponseStruct
 	Back() *ResponseStruct
 	ReplaceUrl(url string) *ResponseStruct
@@ -62,8 +62,10 @@ func (r *ResponseStruct) Info(msg string) *ResponseStruct {
 	r.headers["HX-Info"] = msg
 	return r
 }
-func (r *ResponseStruct) Redirect(msg string) *ResponseStruct {
-	r.headers["HX-Redirect"] = msg
+func (r *ResponseStruct) Redirect(url string, req *http.Request) *ResponseStruct {
+	if CurrentPath(req) != url {
+		r.headers["HX-Redirect"] = url
+	}
 	return r
 }
 func (r *ResponseStruct) Back() *ResponseStruct {
