@@ -22,7 +22,7 @@ type ResponseType interface {
 	Header(key, value string) *ResponseStruct
 	Warning(msg string) *ResponseStruct
 	Info(msg string) *ResponseStruct
-	Redirect(url string, req *http.Request) *ResponseStruct
+	Redirect(url string) *ResponseStruct
 	PushUrl(url string) *ResponseStruct
 	Back() *ResponseStruct
 	ReplaceUrl(url string) *ResponseStruct
@@ -33,9 +33,10 @@ type ResponseType interface {
 	Wrap(msg string) *ResponseStruct
 }
 type ResponseStruct struct {
-	content []bolt.Element
-	headers map[string]string
-	err     error
+	content  []bolt.Element
+	headers  map[string]string
+	err      error
+	redirect string
 }
 
 func (r *ResponseStruct) Error(err error) *ResponseStruct {
@@ -62,10 +63,8 @@ func (r *ResponseStruct) Info(msg string) *ResponseStruct {
 	r.headers["HX-Info"] = msg
 	return r
 }
-func (r *ResponseStruct) Redirect(url string, req *http.Request) *ResponseStruct {
-	if CurrentPath(req) != url {
-		r.headers["HX-Redirect"] = url
-	}
+func (r *ResponseStruct) Redirect(url string) *ResponseStruct {
+	r.redirect = url
 	return r
 }
 func (r *ResponseStruct) Back() *ResponseStruct {
@@ -129,8 +128,8 @@ func Error(err error) ResponseType {
 func Success(msg string) ResponseType {
 	return Response().Success(msg)
 }
-func Redirect(url string, req *http.Request) ResponseType {
-	return Response().Redirect(url, req)
+func Redirect(url string) ResponseType {
+	return Response().Redirect(url)
 }
 
 type Router struct {
@@ -217,6 +216,21 @@ func pathHandler(w http.ResponseWriter, r *http.Request, router *Router, methods
 		response := handler(w, r)
 		for key, value := range response.(*ResponseStruct).headers {
 			w.Header().Set(key, value)
+		}
+		redirect := response.(*ResponseStruct).redirect
+		if redirect != "" {
+			// If the request is not an HTMX request, we want to do a standard http redirect
+			if r.Header.Get("HX-Request") == "" {
+				http.Redirect(w, r, redirect, http.StatusSeeOther)
+				return
+			}
+			// If the request is an HTMX request
+			// we send the special hx-redirect header
+			// but only if the path is different from the current path
+			if CurrentPath(r) != redirect {
+				w.Header().Set("HX-Redirect", redirect)
+			}
+			return
 		}
 		if response.Err() != nil {
 			if r.Header.Get("HX-Request") != "" {
