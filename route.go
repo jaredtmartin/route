@@ -129,6 +129,9 @@ func Error(err error) ResponseType {
 func Success(msg string) ResponseType {
 	return Response().Success(msg)
 }
+func Redirect(url string, req *http.Request) ResponseType {
+	return Response().Redirect(url, req)
+}
 
 type Router struct {
 	layout    Layout
