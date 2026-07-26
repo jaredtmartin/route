@@ -131,6 +131,9 @@ func Success(msg string) ResponseType {
 func Redirect(url string) ResponseType {
 	return Response().Redirect(url)
 }
+func Back() ResponseType {
+	return Response().Back()
+}
 
 type Router struct {
 	layout    Layout
